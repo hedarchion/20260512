@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>The Boy, the Mole, the Fox and the Horse</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  overscroll-behavior-y: contain;
+  touch-action: manipulation;
+  transform: translate3d(0, 0, 0);
+  -webkit-transform: translate3d(0, 0, 0);
+  background: #F9F9F9;
+  color: #1A1A1A;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ── Status Bar ── */
+#status-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5vh;
+  background: rgba(0,0,0,0.7);
+  color: #CBD5E1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2%;
+  z-index: 50;
+  font-size: 2vw;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+#status-bar .title {
+  font-weight: 600;
+  color: #F1F5F9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#status-bar .info {
+  display: flex;
+  gap: 2em;
+}
+
+#status-bar .info span {
+  opacity: 0.8;
+}
+
+/* ── Player ── */
+#player-container {
+  position: fixed;
+  inset: 5vh 0 0 0;
+  background: #000;
+}
+
+#player-container video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* ── Question Overlay ── */
+#question-overlay {
+  position: fixed;
+  inset: 5vh 0 0 0;
+  background: rgba(0, 0, 0, 0.85);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  will-change: transform;
+}
+
+#question-overlay.active {
+  display: flex;
+}
+
+.q-content {
+  width: 100%;
+  padding: 5%;
+}
+
+.q-type {
+  font-size: 2vw;
+  color: #94A3B8;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  margin-bottom: 1em;
+  font-weight: 500;
+}
+
+.q-text {
+  font-size: 6vw;
+  font-weight: 700;
+  color: #FFFFFF;
+  line-height: 1.35;
+  margin-bottom: 0.75em;
+}
+
+.q-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+  margin-bottom: 2em;
+}
+
+.q-option {
+  font-size: 3vw;
+  color: #E2E8F0;
+  line-height: 1.4;
+  padding: 0.5em 0.75em;
+  border-left: 4px solid #475569;
+}
+
+.q-answer-label {
+  font-size: 2.5vw;
+  color: #A1A1AA;
+  font-style: italic;
+  margin-bottom: 1.5em;
+}
+
+.interactive-element {
+  min-width: 100px;
+  min-height: 100px;
+  outline: none;
+  touch-action: manipulation;
+}
+
+.interactive-element:active {
+  background-color: #E2E8F0;
+}
+
+.dismiss-btn {
+  font-size: 2.5vw;
+  min-width: 140px;
+  min-height: 100px;
+  padding: 0.5em 2em;
+  background: #FFFFFF;
+  color: #1A1A1A;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dismiss-btn:active {
+  background-color: #E2E8F0;
+}
+
+/* ── Review Screen ── */
+#review-screen {
+  position: fixed;
+  inset: 5vh 0 0 0;
+  background: #F9F9F9;
+  display: none;
+  flex-direction: column;
+  z-index: 200;
+  overflow-y: auto;
+}
+
+#review-screen.active {
+  display: flex;
+}
+
+.review-inner {
+  padding: 5%;
+}
+
+.review-header {
+  font-size: 6vw;
+  font-weight: 700;
+  color: #1A1A1A;
+  margin-bottom: 0.5em;
+}
+
+.review-sub {
+  font-size: 2vw;
+  color: #64748B;
+  margin-bottom: 1.5em;
+}
+
+.review-item {
+  background: #FFFFFF;
+  border-radius: 12px;
+  padding: 1.5em;
+  margin-bottom: 0.75em;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+
+.review-item-q {
+  font-size: 3vw;
+  font-weight: 600;
+  color: #1A1A1A;
+  margin-bottom: 0.6em;
+  line-height: 1.4;
+}
+
+.review-item-bar {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+}
+
+.review-item-toggle {
+  font-size: 2vw;
+  min-width: 120px;
+  min-height: 100px;
+  padding: 0.4em 1.2em;
+  background: #1A1A1A;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.review-item-answer {
+  font-size: 3vw;
+  color: #166534;
+  line-height: 1.5;
+  display: none;
+  padding-top: 0.5em;
+}
+
+.review-item-answer.show {
+  display: block;
+}
+
+.review-item-type {
+  font-size: 2vw;
+  color: #94A3B8;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+</style>
+</head>
+<body>
+
+<div id="status-bar">
+  <div class="title">The Boy, the Mole, the Fox and the Horse</div>
+  <div class="info">
+    <span id="time-display">00:00</span>
+    <span id="q-counter">0 / 7</span>
+  </div>
+</div>
+
+<div id="player-container">
+  <video id="video" controls preload="auto" playsinline>
+    <track label="English" kind="subtitles" srclang="en" src="https://cdn.jsdelivr.net/gh/hedarchion/video-subtitles@master/subtitles.vtt" default>
+  </video>
+</div>
+
+<div id="question-overlay">
+  <div class="q-content">
+    <div class="q-type" id="q-type"></div>
+    <div class="q-text" id="q-text"></div>
+    <div class="q-options" id="q-options"></div>
+    <button class="dismiss-btn interactive-element" id="dismiss-btn">Dismiss</button>
+  </div>
+</div>
+
+<div id="review-screen">
+  <div class="review-inner">
+    <div class="review-header">Question Review</div>
+    <div class="review-sub">Tap "Show answer" on each question to reveal the answer key.</div>
+    <div id="review-list"></div>
+    <div style="margin-top: 2em;">
+      <button class="dismiss-btn interactive-element" id="replay-btn" style="background:#1A1A1A;color:#FFFFFF;">Re-watch video</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {
+    time: 240,
+    type: 'mcq',
+    question: 'What do you want to be when you grow up?',
+    options: ['A) Brave', 'B) Kind', 'C) Fast', 'D) Strong'],
+    correctIndex: 1,
+    answerLabel: 'B) Kind'
+  },
+  {
+    time: 600,
+    type: 'open',
+    question: 'When the mole finds the fox caught in a snare, what does the fox threaten to do, and how does the mole reply?',
+    answerLabel: 'The fox says, "If I wasn\'t caught in this snare, I\'d kill you." The mole replies, "If you stay in that snare, you\'ll die."'
+  },
+  {
+    time: 840,
+    type: 'mcq',
+    question: 'According to the dialogue, what does the mole think a real home is?',
+    options: ['A) A place with a bell above the door', 'B) A cake shop with cakes in every window', 'C) Somewhere warm and kind, with lights', 'D) A place near the river'],
+    correctIndex: 2,
+    answerLabel: 'C) Somewhere warm and kind, with lights'
+  },
+  {
+    time: 1140,
+    type: 'open',
+    question: 'After the boy falls off the horse, he cries and says it is his fault. How does the horse comfort him, and what does he say about tears?',
+    answerLabel: 'The horse comforts the boy by telling him that "tears fall for a reason" and that they are "your strength, not weakness."'
+  },
+  {
+    time: 1260,
+    type: 'mcq',
+    question: 'When asked about the bravest thing he has ever said, what is the answer?',
+    options: ['A) "I love you, all."', 'B) "I am not afraid."', 'C) "I\'m glad we\'re all here."', 'D) "Help."'],
+    correctIndex: 3,
+    answerLabel: 'D) "Help."'
+  },
+  {
+    time: 1500,
+    type: 'mcq',
+    question: 'What secret does the horse finally tell the boy?',
+    options: ['A) He is afraid of the dark', 'B) He can fly', 'C) He used to live in a cake shop', "D) He doesn't know where they are going"],
+    correctIndex: 1,
+    answerLabel: 'B) He can fly'
+  },
+  {
+    time: 1800,
+    type: 'open',
+    question: 'At the end of the journey, the boy decides not to stay at the house with the lights. What does he realize about the true meaning of "home"?',
+    answerLabel: 'The boy realizes that he already has a home with his friends, stating, "Home isn\'t always a place, is it?"'
+  }
+];
+
+const video = document.getElementById('video');
+const overlay = document.getElementById('question-overlay');
+const qType = document.getElementById('q-type');
+const qText = document.getElementById('q-text');
+const qOptions = document.getElementById('q-options');
+const dismissBtn = document.getElementById('dismiss-btn');
+const reviewScreen = document.getElementById('review-screen');
+const reviewList = document.getElementById('review-list');
+const timeDisplay = document.getElementById('time-display');
+const qCounter = document.getElementById('q-counter');
+
+let currentQIndex = -1;
+let answered = new Array(questions.length).fill(false);
+let rafId = null;
+let seeking = false;
+let dismissing = false;
+let replaying = false;
+
+const typeLabels = { mcq: 'Multiple Choice', open: 'Open-Ended' };
+
+function formatTime(s) {
+  if (!s || isNaN(s)) return '00:00';
+  var m = Math.floor(s / 60);
+  var sec = Math.floor(s % 60);
+  return String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+}
+
+function updateStatusBar() {
+  if (video.duration && !isNaN(video.currentTime)) {
+    timeDisplay.textContent = formatTime(video.currentTime);
+  }
+  var done = answered.filter(Boolean).length;
+  qCounter.textContent = done + ' / ' + questions.length;
+}
+
+function showQuestion(idx) {
+  if (idx < 0 || idx >= questions.length) return;
+  if (dismissing || replaying) return;
+  var q = questions[idx];
+  currentQIndex = idx;
+  qType.textContent = typeLabels[q.type];
+  qText.textContent = q.question;
+
+  qOptions.innerHTML = '';
+  if (q.type === 'mcq') {
+    q.options.forEach(function(opt) {
+      var el = document.createElement('div');
+      el.className = 'q-option';
+      el.textContent = opt;
+      qOptions.appendChild(el);
+    });
+  }
+
+  video.pause();
+  overlay.classList.add('active');
+}
+
+function dismissQuestion() {
+  if (dismissing) return;
+  dismissing = true;
+  overlay.classList.remove('active');
+  qOptions.innerHTML = '';
+  if (currentQIndex >= 0) answered[currentQIndex] = true;
+  currentQIndex = -1;
+  updateStatusBar();
+
+  if (video.ended) {
+    dismissing = false;
+    if (rafId) cancelAnimationFrame(rafId);
+    buildReview();
+    reviewScreen.classList.add('active');
+    return;
+  }
+
+  var playPromise = video.play();
+  if (playPromise && typeof playPromise.catch === 'function') {
+    playPromise.catch(function(){});
+  }
+  dismissing = false;
+}
+
+dismissBtn.addEventListener('pointerup', dismissQuestion);
+
+window.addEventListener('keydown', function(e) {
+  if (overlay.classList.contains('active') && (e.key === ' ' || e.key === 'Escape')) {
+    e.preventDefault();
+    dismissQuestion();
+  }
+});
+
+function checkQuestions() {
+  if (!video.duration || video.ended) return;
+  if (seeking || overlay.classList.contains('active') || dismissing || replaying) return;
+  if (isNaN(video.currentTime)) return;
+  var t = video.currentTime;
+  for (var i = 0; i < questions.length; i++) {
+    if (!answered[i] && questions[i].time <= t) {
+      showQuestion(i);
+      return;
+    }
+  }
+}
+
+function tick() {
+  updateStatusBar();
+  checkQuestions();
+  rafId = requestAnimationFrame(tick);
+}
+
+video.addEventListener('loadedmetadata', function() {
+  rafId = requestAnimationFrame(tick);
+});
+
+video.addEventListener('seeking', function() { seeking = true; });
+video.addEventListener('seeked', function() { seeking = false; });
+
+video.addEventListener('play', function() {
+  if (replaying || dismissBtn) return;
+});
+
+video.addEventListener('ended', function() {
+  if (rafId) cancelAnimationFrame(rafId);
+  if (overlay.classList.contains('active')) return;
+  updateStatusBar();
+  buildReview();
+  reviewScreen.classList.add('active');
+});
+
+video.addEventListener('error', function() {
+  qCounter.textContent = 'Error';
+  timeDisplay.textContent = '--:--';
+  if (rafId) cancelAnimationFrame(rafId);
+});
+
+document.addEventListener('visibilitychange', function() {
+  if (document.hidden && rafId) {
+    cancelAnimationFrame(rafId);
+    rafId = null;
+  } else if (!document.hidden && !rafId && !video.ended && !reviewScreen.classList.contains('active')) {
+    rafId = requestAnimationFrame(tick);
+  }
+});
+
+/* Track load error */
+var track = video.querySelector('track');
+if (track) {
+  track.addEventListener('error', function() {
+    console.warn('Subtitle track failed to load');
+  });
+}
+
+function resetPlayer() {
+  replaying = true;
+  answered = new Array(questions.length).fill(false);
+  currentQIndex = -1;
+  dismissing = false;
+  reviewScreen.classList.remove('active');
+  overlay.classList.remove('active');
+  qOptions.innerHTML = '';
+  reviewList.innerHTML = '';
+  updateStatusBar();
+
+  if (rafId) cancelAnimationFrame(rafId);
+  replaying = false;
+  rafId = requestAnimationFrame(tick);
+}
+
+document.getElementById('replay-btn').addEventListener('pointerup', function() {
+  video.currentTime = 0;
+  resetPlayer();
+  video.play().catch(function(){});
+});
+
+function buildReview() {
+  reviewList.innerHTML = '';
+  questions.forEach(function(q, i) {
+    var item = document.createElement('div');
+    item.className = 'review-item';
+
+    var typeEl = document.createElement('div');
+    typeEl.className = 'review-item-type';
+    typeEl.textContent = typeLabels[q.type];
+    item.appendChild(typeEl);
+
+    var qEl = document.createElement('div');
+    qEl.className = 'review-item-q';
+    qEl.textContent = q.question;
+    item.appendChild(qEl);
+
+    var bar = document.createElement('div');
+    bar.className = 'review-item-bar';
+
+    var toggleBtn = document.createElement('button');
+    toggleBtn.className = 'review-item-toggle interactive-element';
+    toggleBtn.textContent = 'Show answer';
+    bar.appendChild(toggleBtn);
+    item.appendChild(bar);
+
+    var answerEl = document.createElement('div');
+    answerEl.className = 'review-item-answer';
+    if (q.type === 'mcq') {
+      answerEl.textContent = 'Answer: ' + q.answerLabel + ' — ' + q.options[q.correctIndex];
+    } else {
+      answerEl.textContent = q.answerLabel;
+    }
+    item.appendChild(answerEl);
+
+    toggleBtn.addEventListener('pointerup', function() {
+      var showing = answerEl.classList.contains('show');
+      answerEl.classList.toggle('show');
+      toggleBtn.textContent = showing ? 'Show answer' : 'Hide answer';
+    });
+
+    reviewList.appendChild(item);
+  });
+}
+</script>
+</body>
+</html>
