@@ -1451,7 +1451,15 @@ video.addEventListener('loadedmetadata', function() {
 });
 
 video.addEventListener('seeking', function() { seeking = true; });
-video.addEventListener('seeked', function() { seeking = false; });
+video.addEventListener('seeked', function() {
+  seeking = false;
+  for (var i = 0; i < questions.length; i++) {
+    if (answered[i] && questions[i].time > video.currentTime) {
+      answered[i] = false;
+    }
+  }
+  updateStatusBar();
+});
 
 video.addEventListener('play', function() {
   if (replaying || dismissBtn) return;
